@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Toaster, toast } from 'sonner';
 import Sidebar from './components/Sidebar';
 import Editor from './components/Editor';
 import Login from './components/Login';
@@ -117,8 +118,9 @@ function App() {
       await saveFile(selectedFile.path, content);
       setOriginalContent(content);
       setUnsavedChanges(false);
+      toast.success(t('saveSuccess'));
     } catch (err) {
-      alert(t('errorSaving') + (err.response?.data?.error || err.message));
+      toast.error(t('errorSaving') + (err.response?.data?.error || err.message));
     }
   };
 
@@ -212,6 +214,7 @@ function App() {
       className={`app-container ${isLoggingOut ? 'fade-out' : ''}`}
       style={{ display: 'flex', height: '100vh', width: '100vw', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}
     >
+      <Toaster position="top-right" richColors closeButton theme={theme} />
       <Sidebar
         tree={tree}
         onSelect={handleSelectFile}

@@ -42,7 +42,7 @@ const MoonIcon = ({ size = 20 }) => (
   </svg>
 );
 
-const IconButton = ({ icon, onClick, title, color, tooltipPos = 'top', size = 16 }) => {
+export const IconButton = ({ icon, onClick, title, color, tooltipPos = 'top', size = 16 }) => {
   const [showTooltip, setShowTooltip] = useState(false);
   const [coords, setCoords] = useState({ left: 0, top: 0 });
   const ref = useRef(null);
@@ -344,4 +344,4 @@ const Sidebar = ({ tree, onSelect, selectedPath, onAdd, onDelete, onRename, onRe
   );
 };
 
-export default Sidebar;
+export default React.memo(Sidebar);

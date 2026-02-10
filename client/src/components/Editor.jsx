@@ -1,9 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useDeferredValue } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import ReactMarkdown from 'react-markdown';
-import { Edit2, Eye, Save, Download } from 'lucide-react';
+import remarkGfm from 'remark-gfm';
+import { Edit2, Eye, Save, Download, Bold, Italic, Strikethrough, List, ListOrdered, CheckSquare, Quote, Code, Table, Link, Image, Type } from 'lucide-react';
 import '../Markdown.css';
+import { IconButton } from './Sidebar';
 
 const generateSlug = (text) => {
   return text
@@ -91,12 +93,177 @@ const TOC = ({ headings, onScrollTo, t }) => {
   );
 };
 
+const MarkdownToolbar = ({ onAction, t }) => {
+  const tools = [
+    { icon: Bold, action: 'bold', title: t('bold') },
+    { icon: Italic, action: 'italic', title: t('italic') },
+    { icon: Strikethrough, action: 'strikethrough', title: t('strikethrough') },
+    { separator: true },
+    { label: 'H1', action: 'h1', title: t('heading1') },
+    { label: 'H2', action: 'h2', title: t('heading2') },
+    { label: 'H3', action: 'h3', title: t('heading3') },
+    { separator: true },
+    { icon: List, action: 'ul', title: t('bulletList') },
+    { icon: ListOrdered, action: 'ol', title: t('orderedList') },
+    { icon: CheckSquare, action: 'todo', title: t('taskList') },
+    { separator: true },
+    { icon: Quote, action: 'quote', title: t('quote') },
+    { icon: Code, action: 'code', title: t('codeBlock') },
+    { icon: Table, action: 'table', title: t('table') },
+    { separator: true },
+    { icon: Link, action: 'link', title: t('link') },
+    { icon: Image, action: 'image', title: t('image') },
+  ];
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        gap: '4px',
+        padding: '8px 12px',
+        borderBottom: '1px solid var(--border-color)',
+        backgroundColor: 'var(--bg-panel)',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+      }}
+    >
+      {tools.map((tool, i) => {
+        if (tool.separator) {
+          return (
+            <div
+              key={i}
+              style={{
+                width: '1px',
+                height: '20px',
+                backgroundColor: 'var(--border-color)',
+                margin: '0 4px',
+              }}
+            />
+          );
+        }
+        return <IconButton key={i} icon={tool.icon || tool.label} onClick={() => onAction(tool.action)} title={tool.title} tooltipPos="bottom" />;
+      })}
+    </div>
+  );
+};
+
 const Editor = ({ fileName, content, onChange, onSave, onDownload, theme, t }) => {
   const [isEditing, setIsEditing] = useState(false);
+  const editorRef = useRef(null);
+  const deferredContent = useDeferredValue(content);
+
+  const insertMarkdown = (type) => {
+    const view = editorRef.current?.view || editorRef.current;
+    if (!view || !view.dispatch) return;
+
+    const { state, dispatch } = view;
+    const { selection } = state;
+    const range = selection.main;
+    const selectedText = state.sliceDoc(range.from, range.to);
+
+    let changes;
+    let newSelection;
+
+    switch (type) {
+      case 'bold':
+        changes = {
+          from: range.from,
+          to: range.to,
+          insert: `**${selectedText}**`,
+        };
+        newSelection = { anchor: range.from + 2, head: range.to + 2 };
+        break;
+      case 'italic':
+        changes = {
+          from: range.from,
+          to: range.to,
+          insert: `*${selectedText}*`,
+        };
+        newSelection = { anchor: range.from + 1, head: range.to + 1 };
+        break;
+      case 'strikethrough':
+        changes = {
+          from: range.from,
+          to: range.to,
+          insert: `~~${selectedText}~~`,
+        };
+        newSelection = { anchor: range.from + 2, head: range.to + 2 };
+        break;
+      case 'h1':
+      case 'h2':
+      case 'h3':
+      case 'ul':
+      case 'ol':
+      case 'todo':
+      case 'quote': {
+        const line = state.doc.lineAt(range.from);
+        const prefixMap = {
+          h1: '# ',
+          h2: '## ',
+          h3: '### ',
+          ul: '- ',
+          ol: '1. ',
+          todo: '- [ ] ',
+          quote: '> ',
+        };
+        changes = {
+          from: line.from,
+          to: line.from,
+          insert: prefixMap[type],
+        };
+        break;
+      }
+      case 'code':
+        changes = {
+          from: range.from,
+          to: range.to,
+          insert: '```\n' + selectedText + '\n```',
+        };
+        break;
+      case 'link':
+        changes = {
+          from: range.from,
+          to: range.to,
+          insert: `[${selectedText}](url)`,
+        };
+        break;
+      case 'image':
+        changes = {
+          from: range.from,
+          to: range.to,
+          insert: `![${selectedText || 'alt'}](url)`,
+        };
+        break;
+      case 'table': {
+        const tableTemplate = `
+| Header 1 | Header 2 |
+| -------- | -------- |
+| Cell 1   | Cell 2   |
+`;
+        changes = {
+          from: range.from,
+          to: range.to,
+          insert: tableTemplate.trim(),
+        };
+        break;
+      }
+      default:
+        break;
+    }
+
+    if (changes) {
+      dispatch({
+        changes,
+        selection: newSelection,
+        userEvent: 'input',
+      });
+      view.focus();
+    }
+  };
 
   // Parse headings from content
   const headings = useMemo(() => {
-    const lines = content.split('\n');
+    const lines = deferredContent.split('\n');
     const extracted = [];
     let insideCodeBlock = false;
 
@@ -117,7 +284,7 @@ const Editor = ({ fileName, content, onChange, onSave, onDownload, theme, t }) =
       }
     });
     return extracted;
-  }, [content]);
+  }, [deferredContent]);
 
   const handleScrollTo = (slug) => {
     // Only works in Preview mode for now
@@ -235,12 +402,27 @@ const Editor = ({ fileName, content, onChange, onSave, onDownload, theme, t }) =
         {/* Main Content (Editor/Preview) */}
         <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
           {isEditing ? (
-            <div style={{ height: '100%', overflow: 'auto', backgroundColor: 'var(--bg-input)' }}>
-              <CodeMirror value={content} height="100%" theme={theme === 'dark' ? 'dark' : 'light'} extensions={[markdown({ base: markdownLanguage })]} onChange={onChange} />
+            <div style={{ height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-input)' }}>
+              <MarkdownToolbar onAction={insertMarkdown} t={t} />
+              <div style={{ flex: 1, overflow: 'auto' }}>
+                <CodeMirror
+                  value={content}
+                  height="100%"
+                  theme={theme === 'dark' ? 'dark' : 'light'}
+                  extensions={[markdown({ base: markdownLanguage })]}
+                  onChange={onChange}
+                  onCreateEditor={(view) => {
+                    editorRef.current = view;
+                  }}
+                />
+              </div>
             </div>
           ) : (
             <div style={{ height: '100%', overflow: 'auto', padding: '20px 40px', backgroundColor: 'var(--bg-panel)' }} className="markdown-body">
-              <ReactMarkdown components={{ h1: HeadingRenderer, h2: HeadingRenderer, h3: HeadingRenderer, h4: HeadingRenderer, h5: HeadingRenderer, h6: HeadingRenderer }}>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{ h1: HeadingRenderer, h2: HeadingRenderer, h3: HeadingRenderer, h4: HeadingRenderer, h5: HeadingRenderer, h6: HeadingRenderer }}
+              >
                 {content}
               </ReactMarkdown>
             </div>

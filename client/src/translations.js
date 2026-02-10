@@ -57,6 +57,22 @@ export const translations = {
     root: 'Root',
     tableOfContents: 'Table of Contents',
 
+    // Toolbar
+    bold: 'Bold',
+    italic: 'Italic',
+    strikethrough: 'Strikethrough',
+    heading1: 'Heading 1',
+    heading2: 'Heading 2',
+    heading3: 'Heading 3',
+    bulletList: 'Bullet List',
+    orderedList: 'Ordered List',
+    taskList: 'Task List',
+    quote: 'Quote',
+    codeBlock: 'Code Block',
+    table: 'Table',
+    link: 'Link',
+    image: 'Image',
+
     // Alerts
     unsavedChanges: 'You have unsaved changes. Discard them?',
     deleteConfirm: 'Are you sure you want to delete {name}?',
@@ -66,6 +82,7 @@ export const translations = {
     errorRenaming: 'Error renaming: ',
     errorCreating: 'Error creating: ',
     errorUploading: 'Error uploading: ',
+    saveSuccess: 'File saved successfully!',
   },
   zh: {
     // Login
@@ -125,6 +142,22 @@ export const translations = {
     root: '根目录',
     tableOfContents: 'Wiki 目录',
 
+    // Toolbar
+    bold: '粗体',
+    italic: '斜体',
+    strikethrough: '删除线',
+    heading1: '标题 1',
+    heading2: '标题 2',
+    heading3: '标题 3',
+    bulletList: '无序列表',
+    orderedList: '有序列表',
+    taskList: '任务列表',
+    quote: '引用',
+    codeBlock: '代码块',
+    table: '表格',
+    link: '链接',
+    image: '图片',
+
     // Alerts
     unsavedChanges: '您有未保存的更改。是否放弃？',
     deleteConfirm: '确定要删除 {name} 吗？',
@@ -134,5 +167,6 @@ export const translations = {
     errorRenaming: '重命名出错：',
     errorCreating: '创建出错：',
     errorUploading: '上传出错：',
+    saveSuccess: '文件保存成功！',
   },
 };
