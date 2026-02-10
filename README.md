@@ -131,10 +131,34 @@ npm run dev
    ```bash
    npm run build
    ```
-2. 启动集成服务器：
+2. 启动服务（推荐使用 PM2）：
+
+   我们推荐使用 [PM2](https://pm2.keymetrics.io/) 来管理生产环境进程，它可以让应用在后台运行，并在崩溃时自动重启。
+
+   **安装 PM2:**
+
+   ```bash
+   npm install pm2 -g
+   ```
+
+   **启动服务:**
+
+   ```bash
+   pm2 start ecosystem.config.js
+   ```
+
+   **常用 PM2 命令:**
+   - 查看状态: `pm2 status`
+   - 查看日志: `pm2 logs`
+   - 停止服务: `pm2 stop wiki-homemade`
+   - 重启服务: `pm2 restart wiki-homemade`
+
+   如果不想使用 PM2，也可以直接运行（会占用终端）：
+
    ```bash
    npm start
    ```
+
    应用将在 http://localhost:3001 运行（同时提供前端页面和后端 API 服务）。
 
 ## 使用指南
