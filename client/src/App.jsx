@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Sidebar from './components/Sidebar';
 import Editor from './components/Editor';
+import Login from './components/Login';
 import { CreateModal, UploadModal } from './components/Modal';
-import { getTree, getFile, saveFile, createFile, deleteFile, renameFile, uploadFile, getDownloadUrl } from './api';
+import { getTree, getFile, saveFile, createFile, deleteFile, renameFile, uploadFile, getDownloadUrl, logout } from './api';
 import { translations } from './translations';
 import './App.css';
 
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem('token'));
   const [tree, setTree] = useState({ children: [] });
   const [selectedFile, setSelectedFile] = useState(null);
   const [content, setContent] = useState('');
@@ -18,6 +20,18 @@ function App() {
 
   // Language State
   const [lang, setLang] = useState('en');
+
+  const handleLoginSuccess = () => {
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    logout();
+    setIsAuthenticated(false);
+    setSelectedFile(null);
+    setContent('');
+    setUnsavedChanges(false);
+  };
 
   // Upload related state
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
@@ -61,8 +75,10 @@ function App() {
   }, []);
 
   useEffect(() => {
-    loadTree();
-  }, [loadTree]);
+    if (isAuthenticated) {
+      loadTree();
+    }
+  }, [isAuthenticated, loadTree]);
 
   const handleSelectFile = async (file) => {
     if (unsavedChanges) {
@@ -179,6 +195,10 @@ function App() {
     }
   };
 
+  if (!isAuthenticated) {
+    return <Login onLoginSuccess={handleLoginSuccess} />;
+  }
+
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100vw', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
       <Sidebar
@@ -195,6 +215,7 @@ function App() {
         lang={lang}
         toggleLang={toggleLang}
         t={t}
+        onLogout={handleLogout}
       />
       <div style={{ flex: 1, height: '100%', overflow: 'hidden' }}>
         {selectedFile ? (

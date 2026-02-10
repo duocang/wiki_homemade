@@ -37,7 +37,7 @@ const TOC = ({ headings, onScrollTo, t }) => {
       className="toc-container"
       style={{
         width: '250px',
-        margin: '20px 0 20px 20px',
+        margin: '20px 20px 20px 20px',
         borderRadius: '8px',
         border: '1px solid var(--border-color)',
         backgroundColor: 'var(--bg-panel)',
@@ -52,7 +52,15 @@ const TOC = ({ headings, onScrollTo, t }) => {
       }}
     >
       <div
-        style={{ fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '10px', fontSize: '16px', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}
+        style={{
+          fontWeight: 'bold',
+          color: 'var(--text-primary)',
+          marginBottom: '10px',
+          fontSize: '16px',
+          borderBottom: '1px solid var(--border-color)',
+          paddingBottom: '8px',
+          textAlign: 'center',
+        }}
       >
         {t('tableOfContents')}
       </div>

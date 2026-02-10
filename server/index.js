@@ -4,10 +4,16 @@ const bodyParser = require('body-parser');
 const fs = require('fs-extra');
 const path = require('path');
 const multer = require('multer');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+require('dotenv').config();
 
 const app = express();
 const PORT = 3001;
 const WIKI_ROOT = path.resolve(__dirname, '../wiki-data');
+const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-key';
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH;
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
@@ -29,6 +35,51 @@ const upload = multer({ storage: multer.memoryStorage() });
 app.use(cors());
 app.use(bodyParser.json());
 
+// Authentication middleware
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ error: 'Access denied' });
+  }
+
+  jwt.verify(token, JWT_SECRET, (err, user) => {
+    if (err) {
+      return res.status(403).json({ error: 'Invalid token' });
+    }
+    req.user = user;
+    next();
+  });
+};
+
+// Login endpoint
+app.post('/api/login', async (req, res) => {
+  const { username, password } = req.body;
+
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Username and password are required' });
+  }
+
+  if (username !== ADMIN_USERNAME) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+
+  if (!ADMIN_PASSWORD_HASH) {
+    return res.status(500).json({ error: 'Server configuration error' });
+  }
+
+  const isValidPassword = await bcrypt.compare(password, ADMIN_PASSWORD_HASH);
+
+  if (!isValidPassword) {
+    return res.status(401).json({ error: 'Invalid credentials' });
+  }
+
+  const token = jwt.sign({ username }, JWT_SECRET, { expiresIn: '24h' });
+
+  res.json({ token, username });
+});
+
 // Helper to check if path is safe
 const isSafePath = (targetPath) => {
   // Prevent absolute paths which would ignore the root
@@ -42,7 +93,7 @@ const isSafePath = (targetPath) => {
 };
 
 // Get file tree
-app.get('/api/tree', async (req, res) => {
+app.get('/api/tree', authenticateToken, async (req, res) => {
   try {
     const getTree = async (dir) => {
       const stats = await fs.stat(dir);
@@ -82,7 +133,7 @@ app.get('/api/tree', async (req, res) => {
 });
 
 // Read file
-app.get('/api/file', async (req, res) => {
+app.get('/api/file', authenticateToken, async (req, res) => {
   const filePath = req.query.path;
   if (!filePath || !isSafePath(filePath)) {
     return res.status(400).json({ error: 'Invalid path' });
@@ -101,7 +152,7 @@ app.get('/api/file', async (req, res) => {
 });
 
 // Write file
-app.post('/api/file', async (req, res) => {
+app.post('/api/file', authenticateToken, async (req, res) => {
   const { path: filePath, content } = req.body;
   if (!filePath || !isSafePath(filePath)) {
     return res.status(400).json({ error: 'Invalid path' });
@@ -116,7 +167,7 @@ app.post('/api/file', async (req, res) => {
 });
 
 // Create file/directory
-app.post('/api/create', async (req, res) => {
+app.post('/api/create', authenticateToken, async (req, res) => {
   const { path: filePath, type } = req.body; // type: 'file' or 'directory'
   if (!filePath || !isSafePath(filePath)) {
     return res.status(400).json({ error: 'Invalid path' });
@@ -135,7 +186,7 @@ app.post('/api/create', async (req, res) => {
 });
 
 // Delete
-app.post('/api/delete', async (req, res) => {
+app.post('/api/delete', authenticateToken, async (req, res) => {
   const { path: filePath } = req.body;
   if (!filePath || !isSafePath(filePath)) {
     return res.status(400).json({ error: 'Invalid path' });
@@ -150,7 +201,7 @@ app.post('/api/delete', async (req, res) => {
 });
 
 // Rename
-app.post('/api/rename', async (req, res) => {
+app.post('/api/rename', authenticateToken, async (req, res) => {
   const { oldPath, newPath } = req.body;
   if (!oldPath || !isSafePath(oldPath) || !newPath || !isSafePath(newPath)) {
     return res.status(400).json({ error: 'Invalid path' });
@@ -166,7 +217,7 @@ app.post('/api/rename', async (req, res) => {
 });
 
 // Upload file
-app.post('/api/upload', upload.single('file'), async (req, res) => {
+app.post('/api/upload', authenticateToken, upload.single('file'), async (req, res) => {
   const targetPath = req.body.path || '';
   if (!isSafePath(targetPath)) {
     return res.status(400).json({ error: 'Invalid path' });
@@ -207,13 +258,26 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
 // Download file
 app.get('/api/download', async (req, res) => {
   const filePath = req.query.path;
+  const token = req.query.token;
+
   if (!filePath || !isSafePath(filePath)) {
     return res.status(400).json({ error: 'Invalid path' });
   }
+
+  if (!token) {
+    return res.status(401).json({ error: 'Access denied' });
+  }
+
+  jwt.verify(token, JWT_SECRET, (err) => {
+    if (err) {
+      return res.status(403).json({ error: 'Invalid token' });
+    }
+  });
+
   try {
     const fullPath = path.join(WIKI_ROOT, filePath);
     if (await fs.pathExists(fullPath)) {
-      res.download(fullPath); // Express handles Content-Disposition
+      res.download(fullPath);
     } else {
       res.status(404).json({ error: 'File not found' });
     }

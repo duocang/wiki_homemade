@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Folder, File, Plus, Trash2, Edit2, ChevronRight, ChevronDown, RefreshCw, Upload } from 'lucide-react';
+import { Folder, File, Plus, Trash2, Edit2, ChevronRight, ChevronDown, RefreshCw, Upload, LogOut } from 'lucide-react';
 
 const SunIcon = ({ size = 20 }) => (
   <svg
@@ -273,16 +273,18 @@ const SidebarItem = ({ item, onSelect, selectedPath, onAdd, onDelete, onRename, 
   );
 };
 
-const Sidebar = ({ tree, onSelect, selectedPath, onAdd, onDelete, onRename, onRefresh, onUpload, theme, toggleTheme, lang, toggleLang, t }) => {
+const Sidebar = ({ tree, onSelect, selectedPath, onAdd, onDelete, onRename, onRefresh, onUpload, theme, toggleTheme, lang, toggleLang, t, onLogout }) => {
   return (
     <div
       style={{
-        width: '250px',
+        width: '360px',
         height: '100%',
         overflow: 'auto',
         borderRight: '1px solid var(--border-color)',
         backgroundColor: 'var(--bg-sidebar)',
         padding: '10px 0',
+        minWidth: '200px',
+        maxWidth: '350px',
       }}
     >
       <div
@@ -321,6 +323,7 @@ const Sidebar = ({ tree, onSelect, selectedPath, onAdd, onDelete, onRename, onRe
           <IconButton icon={RefreshCw} onClick={onRefresh} title={t('refreshTree')} tooltipPos="bottom" />
           <IconButton icon={Upload} onClick={() => onUpload(null)} title={t('uploadToRoot')} tooltipPos="bottom" />
           <IconButton icon={Plus} onClick={() => onAdd(null)} title={t('addToRoot')} tooltipPos="bottom" />
+          <IconButton icon={LogOut} onClick={onLogout} title={t('logout')} tooltipPos="bottom" />
         </div>
       </div>
       {tree.children &&
