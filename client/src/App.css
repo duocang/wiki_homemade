@@ -74,6 +74,33 @@
   }
 }
 
+/* App Container Fade In Animation */
+.app-container {
+  animation: appFadeIn 0.5s ease-in-out;
+}
+
+.app-container.fade-out {
+  animation: appFadeOut 0.5s ease-in-out forwards;
+}
+
+@keyframes appFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes appFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* Icon Button Animation */
 .icon-btn {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Sidebar from './components/Sidebar';
 import Editor from './components/Editor';
 import Login from './components/Login';
@@ -14,6 +14,8 @@ function App() {
   const [content, setContent] = useState('');
   const [originalContent, setOriginalContent] = useState('');
   const [unsavedChanges, setUnsavedChanges] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const isMounted = useRef(true);
 
   // Theme State
   const [theme, setTheme] = useState('light');
@@ -26,11 +28,15 @@ function App() {
   };
 
   const handleLogout = () => {
-    logout();
-    setIsAuthenticated(false);
-    setSelectedFile(null);
-    setContent('');
-    setUnsavedChanges(false);
+    setIsLoggingOut(true);
+    setTimeout(() => {
+      logout();
+      setIsAuthenticated(false);
+      setSelectedFile(null);
+      setContent('');
+      setUnsavedChanges(false);
+      setIsLoggingOut(false);
+    }, 500);
   };
 
   // Upload related state
@@ -68,15 +74,17 @@ function App() {
   const loadTree = useCallback(async () => {
     try {
       const data = await getTree();
-      setTree(data);
+      if (isMounted.current) {
+        setTree(data);
+      }
     } catch (err) {
       console.error('Failed to load tree:', err);
     }
-  }, []);
+  }, [isMounted]);
 
   useEffect(() => {
     if (isAuthenticated) {
-      loadTree();
+      setTimeout(() => loadTree(), 0);
     }
   }, [isAuthenticated, loadTree]);
 
@@ -200,7 +208,10 @@ function App() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', width: '100vw', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
+    <div
+      className={`app-container ${isLoggingOut ? 'fade-out' : ''}`}
+      style={{ display: 'flex', height: '100vh', width: '100vw', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}
+    >
       <Sidebar
         tree={tree}
         onSelect={handleSelectFile}

@@ -1,5 +1,16 @@
 export const translations = {
   en: {
+    // Login
+    loginTitle: 'Wiki Login',
+    loginSubtitle: 'Please enter your username and password',
+    username: 'Username',
+    password: 'Password',
+    usernamePlaceholder: 'Enter username',
+    passwordPlaceholder: 'Enter password',
+    loginButton: 'Login',
+    loggingIn: 'Logging in...',
+    loginFailed: 'Login failed, please check your username and password',
+
     // Sidebar
     wiki: 'WIKI',
     refreshTree: 'Refresh Tree',
@@ -57,6 +68,17 @@ export const translations = {
     errorUploading: 'Error uploading: ',
   },
   zh: {
+    // Login
+    loginTitle: 'Wiki 登录',
+    loginSubtitle: '请输入您的账号和密码',
+    username: '用户名',
+    password: '密码',
+    usernamePlaceholder: '请输入用户名',
+    passwordPlaceholder: '请输入密码',
+    loginButton: '登录',
+    loggingIn: '登录中...',
+    loginFailed: '登录失败，请检查用户名和密码',
+
     // Sidebar
     wiki: 'WIKI',
     refreshTree: '刷新目录',
@@ -69,7 +91,7 @@ export const translations = {
     logout: '退出登录',
     switchToLight: '切换到亮色模式',
     switchToDark: '切换到暗色模式',
-    switchToZh: '切换到中文',
+    switchToZh: '切换到汉文',
     switchToEn: '切换到英文',
 
     // Editor

@@ -63,6 +63,25 @@ Open http://localhost:5173
 - **Theme/Language**: Use the toggles in the sidebar header to switch themes or languages.
 - **Export**: Click the Export button to download the current file.
 
+## Authentication
+
+### Implementation
+
+The authentication system uses **JWT (JSON Web Tokens)** for session management and **bcryptjs** for password hashing:
+
+1. **Password Storage**: Passwords are hashed using bcryptjs and stored in `server/.env` file (never in plain text)
+2. **Login Flow**: User submits credentials → Server verifies hash → Issues JWT token (24-hour expiry)
+3. **Session Management**: JWT token stored in browser localStorage, automatically attached to API requests via axios interceptors
+4. **Route Protection**: All API routes protected by authentication middleware that validates JWT tokens
+
+### Security Measures
+
+- **Non-plaintext Passwords**: Passwords are hashed with bcryptjs (salt rounds: 10) before storage
+- **Environment Variables**: Sensitive data (JWT secret, password hash) stored in `.env` files, excluded from git via `.gitignore`
+- **Token Expiry**: JWT tokens expire after 24 hours, requiring re-authentication
+- **Automatic Token Handling**: Axios interceptors automatically attach tokens to requests and handle 401/403 errors
+- **Secure Defaults**: Default credentials (admin/admin#123) should be changed in production
+
 ---
 
 <div id="chinese"></div>
@@ -127,3 +146,22 @@ npm run dev
 - **刷新**：点击侧边栏顶部的刷新图标重新加载文件树。
 - **主题/语言**：使用侧边栏顶部的开关切换主题或语言。
 - **导出**：点击导出按钮下载当前文件。
+
+## 身份验证
+
+### 实现方式
+
+身份验证系统使用 **JWT (JSON Web Tokens)** 进行会话管理，使用 **bcryptjs** 进行密码哈希：
+
+1. **密码存储**：密码使用 bcryptjs 哈希后存储在 `server/.env` 文件中（绝不以明文存储）
+2. **登录流程**：用户提交凭据 → 服务器验证哈希 → 颁发 JWT 令牌（24小时有效期）
+3. **会话管理**：JWT 令牌存储在浏览器 localStorage 中，通过 axios 拦截器自动附加到 API 请求
+4. **路由保护**：所有 API 路由都由验证 JWT 令牌的身份验证中间件保护
+
+### 安全措施
+
+- **非明文密码**：密码在存储前使用 bcryptjs 哈希（盐值轮数：10）
+- **环境变量**：敏感数据（JWT 密钥、密码哈希）存储在 `.env` 文件中，通过 `.gitignore` 排除在 git 之外
+- **令牌过期**：JWT 令牌在 24 小时后过期，需要重新认证
+- **自动令牌处理**：Axios 拦截器自动将令牌附加到请求并处理 401/403 错误
+- **安全默认值**：生产环境中应更改默认凭据（admin/admin#123）
