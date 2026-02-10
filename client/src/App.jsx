@@ -1,0 +1,237 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import Sidebar from './components/Sidebar';
+import Editor from './components/Editor';
+import { CreateModal, UploadModal } from './components/Modal';
+import { getTree, getFile, saveFile, createFile, deleteFile, renameFile, uploadFile, getDownloadUrl } from './api';
+import { translations } from './translations';
+import './App.css';
+
+function App() {
+  const [tree, setTree] = useState({ children: [] });
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [content, setContent] = useState('');
+  const [originalContent, setOriginalContent] = useState('');
+  const [unsavedChanges, setUnsavedChanges] = useState(false);
+
+  // Theme State
+  const [theme, setTheme] = useState('light');
+
+  // Language State
+  const [lang, setLang] = useState('en');
+
+  // Upload related state
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [uploadTarget, setUploadTarget] = useState(null);
+
+  // Modal State
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createParent, setCreateParent] = useState(null);
+
+  // Initialize theme
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
+  const toggleLang = () => {
+    setLang((prev) => (prev === 'en' ? 'zh' : 'en'));
+  };
+
+  const t = useCallback(
+    (key, params = {}) => {
+      let str = translations[lang][key] || key;
+      Object.keys(params).forEach((k) => {
+        str = str.replace(`{${k}}`, params[k]);
+      });
+      return str;
+    },
+    [lang]
+  );
+
+  const loadTree = useCallback(async () => {
+    try {
+      const data = await getTree();
+      setTree(data);
+    } catch (err) {
+      console.error('Failed to load tree:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTree();
+  }, [loadTree]);
+
+  const handleSelectFile = async (file) => {
+    if (unsavedChanges) {
+      if (!confirm(t('unsavedChanges'))) return;
+    }
+    try {
+      const data = await getFile(file.path);
+      setSelectedFile(file);
+      setContent(data.content);
+      setOriginalContent(data.content);
+      setUnsavedChanges(false);
+    } catch (err) {
+      alert(t('errorLoading') + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleContentChange = useCallback(
+    (val) => {
+      setContent(val);
+      setUnsavedChanges(val !== originalContent);
+    },
+    [originalContent]
+  );
+
+  const handleSave = async () => {
+    if (!selectedFile) return;
+    try {
+      await saveFile(selectedFile.path, content);
+      setOriginalContent(content);
+      setUnsavedChanges(false);
+    } catch (err) {
+      alert(t('errorSaving') + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleAdd = (parent) => {
+    setCreateParent(parent);
+    setCreateModalOpen(true);
+  };
+
+  const handleCreateSubmit = async (name, type, selectedPath) => {
+    // If selectedPath is provided (from the new dropdown), use it. Otherwise fallback to parentPath logic.
+    const parentPath = selectedPath !== undefined ? selectedPath : createParent ? createParent.path : '';
+    const newPath = parentPath ? `${parentPath}/${name}` : name;
+    // Auto-append .md for files if not present
+    const finalPath = type === 'file' && !name.includes('.') ? `${newPath}.md` : newPath;
+
+    try {
+      await createFile(finalPath, type);
+      await loadTree();
+    } catch (err) {
+      alert(t('errorCreating') + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleDelete = async (item) => {
+    if (!confirm(t('deleteConfirm', { name: item.name }))) return;
+    try {
+      await deleteFile(item.path);
+      if (selectedFile && selectedFile.path === item.path) {
+        setSelectedFile(null);
+        setContent('');
+        setUnsavedChanges(false);
+      }
+      await loadTree();
+    } catch (err) {
+      alert(t('errorDeleting') + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleRename = async (item, newName) => {
+    if (!newName || newName === item.name) return;
+
+    const parentPath = item.path.split('/').slice(0, -1).join('/');
+    const newPath = parentPath ? `${parentPath}/${newName}` : newName;
+
+    try {
+      await renameFile(item.path, newPath);
+      if (selectedFile && selectedFile.path === item.path) {
+        setSelectedFile({ ...selectedFile, path: newPath, name: newName });
+      }
+      await loadTree();
+    } catch (err) {
+      alert(t('errorRenaming') + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleUploadRequest = (item) => {
+    setUploadTarget(item);
+    setUploadModalOpen(true);
+  };
+
+  const handleUploadSubmit = async (file, selectedPath) => {
+    // If selectedPath is provided, use it. Otherwise fallback to uploadTarget logic.
+    const targetPath = selectedPath !== undefined ? selectedPath : uploadTarget ? uploadTarget.path : '';
+
+    try {
+      await uploadFile(targetPath, file);
+      await loadTree();
+    } catch (err) {
+      alert(t('errorUploading') + (err.response?.data?.error || err.message));
+    }
+  };
+
+  const handleDownload = () => {
+    if (selectedFile) {
+      // Create a temporary link element
+      const link = document.createElement('a');
+      link.href = getDownloadUrl(selectedFile.path);
+      link.download = selectedFile.name; // This attribute triggers download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', height: '100vh', width: '100vw', backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
+      <Sidebar
+        tree={tree}
+        onSelect={handleSelectFile}
+        selectedPath={selectedFile ? selectedFile.path : null}
+        onAdd={handleAdd}
+        onDelete={handleDelete}
+        onRename={handleRename}
+        onRefresh={loadTree}
+        onUpload={handleUploadRequest}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        lang={lang}
+        toggleLang={toggleLang}
+        t={t}
+      />
+      <div style={{ flex: 1, height: '100%', overflow: 'hidden' }}>
+        {selectedFile ? (
+          <Editor
+            key={selectedFile.path}
+            fileName={selectedFile.name}
+            content={content}
+            onChange={handleContentChange}
+            onSave={handleSave}
+            onDownload={handleDownload}
+            theme={theme}
+            t={t}
+          />
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-secondary)' }}>{t('selectFile')}</div>
+        )}
+      </div>
+
+      <CreateModal
+        isOpen={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onSubmit={handleCreateSubmit}
+        parentPath={createParent ? createParent.path : ''}
+        tree={tree}
+        t={t}
+      />
+
+      <UploadModal
+        isOpen={uploadModalOpen}
+        onClose={() => setUploadModalOpen(false)}
+        onSubmit={handleUploadSubmit}
+        parentPath={uploadTarget ? uploadTarget.path : ''}
+        tree={tree}
+        t={t}
+      />
+    </div>
+  );
+}
+
+export default App;
